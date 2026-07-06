@@ -2,14 +2,21 @@
 #
 # Flow: `bun run release <bump>` opens a release/vX.Y.Z PR that bumps every
 # version site in lockstep. Merging that PR runs this workflow, which gates on
-# `bun run ci`, publishes the packages in topological order (idempotent via
-# bun's --tolerate-republish), then tags the version.
+# `bun run ci`, then for each package packs a tarball with bun (rewriting
+# workspace:* to the concrete version) and publishes it with npm.
 #
-# Publish and tag live in one job on purpose: a tag pushed with the built-in
-# GITHUB_TOKEN would not trigger a second workflow, so keeping both steps here
-# avoids needing a personal access token. The only secret required is
-# NPM_TOKEN (an npm automation token with publish rights to the @batonlink
-# scope).
+# Auth is OIDC trusted publishing (id-token: write): npm detects the OIDC
+# environment and mints a short-lived, workflow-scoped credential, and adds a
+# provenance attestation automatically — no long-lived token, no secrets. Each
+# package must have a trusted publisher configured on npmjs.com pointing at
+# this workflow (owner/repo + release.yml).
+#
+# The first release is done manually from a workstation (bun run
+# release:publish), which creates the seven packages so their trusted
+# publishers can then be configured; every release after that runs here.
+#
+# Publish and tag live in one job so a tag pushed with the built-in
+# GITHUB_TOKEN doesn't need to trigger a second workflow.
 name: Release
 
 on:
@@ -23,9 +30,10 @@ jobs:
     if: >
       github.event.pull_request.merged == true &&
       startsWith(github.event.pull_request.head.ref, 'release/')
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-latest # OIDC requires a cloud-hosted runner
     permissions:
       contents: write # push the version tag and delete the release branch
+      id-token: write # mint the OIDC token for trusted publishing
     steps:
       - uses: actions/checkout@v7
         with:
@@ -34,26 +42,21 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: package.json
+      # node 24 ships npm >= 11.5.1, which trusted publishing requires; no
+      # separate npm upgrade step is needed. registry-url writes the .npmrc
+      # that npm uses to resolve the registry for OIDC publishing.
       - uses: actions/setup-node@v6
         with:
           node-version: 24
+          registry-url: https://registry.npmjs.org
       - run: bun install --frozen-lockfile
 
-      # bun publish reads .npmrc and expands ${NPM_TOKEN} at runtime, so write
-      # the literal placeholder (single quotes stop the shell expanding it) —
-      # the token itself never lands in a file. ~/.npmrc (user-level) keeps the
-      # working tree clean; a repo-level .npmrc would trip release:publish's
-      # clean-tree gate.
-      - name: Configure npm auth
-        run: echo '//registry.npmjs.org/:_authToken=${NPM_TOKEN}' > ~/.npmrc
-
-      # Lockstep gate + `bun run ci` + topological `bun publish`. Re-running the
-      # workflow is safe: bun's --tolerate-republish exits 0 on an existing
-      # version, so already-published packages are no-ops.
+      # Lockstep gate + `bun run ci` + per-package bun pack -> npm publish, in
+      # topological order. Auth is OIDC (id-token: write) — no token needed.
+      # Re-running the workflow is safe: an already-published version is
+      # detected (npm view) and skipped.
       - name: Publish packages
         run: bun run release:publish
-        env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       # Tag only after a successful publish, so the tag marks what shipped.
       - name: Tag the release

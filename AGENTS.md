@@ -55,9 +55,12 @@ Releases are **lockstep**: the seven package versions plus the two
 dependencies stay pinned as `workspace:*` (rewritten to the concrete version by
 `bun publish`). Never hand-edit a single package version or convert a
 `workspace:*` range to a fixed one — bump with `bun run release <bump>`, which
-opens a PR whose merge triggers `.github/workflows/release.yml` to publish in
-topological order and tag the version. `bun run release:check` guards the
-invariant and is part of `bun run ci`.
+opens a PR whose merge triggers `.github/workflows/release.yml`. CI packs each
+package with bun (rewriting `workspace:*`) and publishes the tarballs with npm
+via OIDC trusted publishing (provenance included, no secrets). The first
+release is published manually (`bun run release:publish` from a clean `main`)
+to create the packages before their trusted publishers can be configured.
+`bun run release:check` guards the invariant and is part of `bun run ci`.
 
 ## Architecture & layering rules
 

@@ -124,8 +124,8 @@ bun run ci           # full gate: build + lint + generated-skill check + test + 
 
 Releases are **lockstep**: all seven packages plus the two plugin manifests
 share one version and ship together. Internal dependencies stay pinned as
-`workspace:*`; `bun publish` rewrites them to the concrete version at pack time,
-so a bump never has to touch a dependency range.
+`workspace:*`; `bun pm pack` rewrites them to the concrete version, so a bump
+never has to touch a dependency range.
 
 One command opens a release PR (requires the [`gh`](https://cli.github.com)
 CLI):
@@ -136,9 +136,27 @@ bun run release patch   # or minor / major / an explicit X.Y.Z
 
 It bumps every version site on a `release/vX.Y.Z` branch and opens a PR.
 Merging that PR runs [`.github/workflows/release.yml`](./.github/workflows/release.yml),
-which publishes the packages in topological order and tags the version. The
-only repository secret required is `NPM_TOKEN` (an npm automation token with
-publish access to the `@batonlink` scope).
+which packs each package with bun (rewriting `workspace:*`), publishes the
+tarballs with npm in topological order, and tags the version.
+
+Publishing uses npm [trusted publishing](https://docs.npmjs.com/trusted-publishers)
+(OIDC): no long-lived token, no CI secrets, and a provenance attestation is
+added automatically. This needs a trusted publisher configured per package,
+which can only be set up on a package that already exists — so the **first**
+release is published manually from a workstation instead:
+
+```bash
+bun run release:dry       # preview: pack + npm publish --dry-run
+bun run release:publish   # publish all seven packages (uses your local ~/.npmrc)
+git tag -a v0.1.0 -m "Release v0.1.0" && git push origin v0.1.0
+```
+
+Use a granular or automation token in `~/.npmrc` (not interactive 2FA — the CI
+gate runs first and a one-time password would expire). The first release has no
+provenance, which is expected before trusted publishers exist. Afterwards,
+configure a trusted publisher for each of the seven packages on npmjs.com
+(owner `Sukitly`, repo `batonlink`, workflow `release.yml`); every release
+after that runs in CI with pure OIDC and automatic provenance.
 
 ```bash
 bun run release:dry     # preview the publish locally, uploads nothing

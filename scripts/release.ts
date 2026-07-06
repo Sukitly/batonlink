@@ -4,8 +4,8 @@
  *
  * Versioning is fixed (lockstep): every publishable package plus the two
  * marketplace plugin manifests share one version and ship together. Internal
- * dependencies stay pinned as "workspace:*"; `bun publish` rewrites them to the
- * concrete current version at pack time, so bumping never has to touch a
+ * dependencies stay pinned as "workspace:*"; `bun pm pack` rewrites them to the
+ * concrete current version, so bumping never has to touch a
  * dependency range — the whole job is moving nine version fields in lockstep
  * and guarding the invariant that keeps that safe.
  *
@@ -13,12 +13,22 @@
  *   start <patch|minor|major|X.Y.Z>     Bump on a release/* branch, open a PR
  *                                       (the one command a developer runs).
  *   version <patch|minor|major|X.Y.Z>   Bump all nine version sites in place.
- *   publish [--dry-run] [--otp=CODE]    Gate + publish in topological order
- *           [--skip-ci]                 (run by CI once the PR merges).
+ *   publish [--dry-run] [--otp=CODE]    Gate, then for each package pack
+ *           [--skip-ci]                 (rewriting workspace:*) and npm-publish
+ *                                       the tarball in topological order. In
+ *                                       CI, OIDC adds trusted publishing +
+ *                                       provenance.
  *   check                               Verify the lockstep invariant only.
  */
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import {
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -207,6 +217,37 @@ function assertLockstep(sites: VersionSite[], deps: DepSite[]): void {
   }
 }
 
+function isPublished(name: string, version: string): boolean {
+  try {
+    return capture("npm", ["view", `${name}@${version}`, "version"]).trim() ===
+      version;
+  } catch {
+    // `npm view` exits non-zero when the package or version is absent.
+    return false;
+  }
+}
+
+/**
+ * Pack one package with bun (which rewrites workspace:* to the concrete
+ * version) into `dest`, returning the tarball it created. The before/after
+ * diff isolates this package's tarball when several are packed into one dir.
+ */
+function packTarball(name: string, dest: string): string {
+  const before = new Set(readdirSync(dest));
+  run("bun", ["pm", "pack", "--destination", dest], join(ROOT, "packages", name));
+  const created = readdirSync(dest).filter(
+    (f) => f.endsWith(".tgz") && !before.has(f),
+  );
+  if (created.length !== 1) {
+    throw new ReleaseError(
+      `expected one new tarball for ${name}, got: ${
+        created.join(", ") || "none"
+      }`,
+    );
+  }
+  return join(dest, created[0]);
+}
+
 function ensureCommand(cmd: string): void {
   try {
     execFileSync(cmd, ["--version"], { stdio: "ignore" });
@@ -366,26 +407,34 @@ function publishCmd(args: string[]): void {
     run("bun", ["run", "ci"], ROOT);
   }
 
-  const published: string[] = [];
-  for (const name of PUBLISH_ORDER) {
-    const full = `@batonlink/${name}`;
-    const pubArgs = ["publish", "--access", "public"];
-    if (dryRun) {
-      pubArgs.push("--dry-run");
-    } else {
-      // bun exits 0 (not 1) when this version already exists, so a re-run
-      // after a mid-list failure resumes instead of aborting on the first
-      // already-published package.
-      pubArgs.push("--tolerate-republish");
+  const tmp = mkdtempSync(join(tmpdir(), "batonlink-release-"));
+  try {
+    const published: string[] = [];
+    const skipped: string[] = [];
+    for (const name of PUBLISH_ORDER) {
+      const full = `@batonlink/${name}`;
+      // npm has no --tolerate-republish, so check first: a re-run after a
+      // mid-list failure skips what already shipped instead of erroring.
+      if (!dryRun && isPublished(full, version)) {
+        skipped.push(full);
+        console.log(`- skip ${full}@${version} (already on registry)`);
+        continue;
+      }
+      const tarball = packTarball(name, tmp);
+      const pubArgs = ["publish", tarball, "--access", "public"];
+      if (dryRun) pubArgs.push("--dry-run");
+      if (otp) pubArgs.push("--otp", otp);
+      console.log(`\n▶ (${full}@${version}) npm ${pubArgs.join(" ")}`);
+      run("npm", pubArgs, ROOT);
+      published.push(full);
     }
-    if (otp) pubArgs.push("--otp", otp);
-    console.log(`\n▶ (${full}@${version}) bun ${pubArgs.join(" ")}`);
-    run("bun", pubArgs, join(ROOT, "packages", name));
-    published.push(full);
-  }
 
-  const prefix = dryRun ? "[dry-run] " : "";
-  console.log(`\n${prefix}processed: ${published.join(", ")}`);
+    const prefix = dryRun ? "[dry-run] " : "";
+    console.log(`\n${prefix}published: ${published.join(", ") || "(none)"}`);
+    if (skipped.length > 0) console.log(`skipped: ${skipped.join(", ")}`);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
 }
 
 function checkCmd(): void {
