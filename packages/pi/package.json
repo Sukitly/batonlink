@@ -2,6 +2,9 @@
   "name": "@batonlink/pi",
   "version": "0.1.0",
   "description": "Batonlink publisher extension for the pi coding agent: list_messages / publish_baton tools and /batonlink commands",
+  "keywords": [
+    "pi-package"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Sukitly/batonlink.git",
@@ -24,6 +27,11 @@
       "default": "./dist/index.js"
     }
   },
+  "pi": {
+    "extensions": [
+      "./dist/index.js"
+    ]
+  },
   "scripts": {
     "build": "rm -rf dist && tsc",
     "lint": "tsc --noEmit && bun format",
@@ -34,15 +42,16 @@
   },
   "dependencies": {
     "@batonlink/core": "workspace:*",
-    "@batonlink/node": "workspace:*",
-    "typebox": "1.3.4"
+    "@batonlink/node": "workspace:*"
   },
   "peerDependencies": {
-    "@earendil-works/pi-coding-agent": "^0.80.2"
+    "@earendil-works/pi-coding-agent": "*",
+    "typebox": "*"
   },
   "devDependencies": {
     "@earendil-works/pi-coding-agent": "^0.80.2",
     "@types/node": "^26.1.0",
-    "@vitest/coverage-v8": "^4.1.9"
+    "@vitest/coverage-v8": "^4.1.9",
+    "typebox": "^1.3.4"
   }
 }
