@@ -1,6 +1,6 @@
 {
   "name": "@batonlink/claude-code",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Batonlink publisher for Claude Code: MCP stdio server (list_messages / publish_baton / login / logout) reading claude code transcripts, session identity via the plugin-bundled hook rendezvous",
   "repository": {
     "type": "git",
