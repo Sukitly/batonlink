@@ -1,0 +1,73 @@
+# Release: publish all seven @batonlink/* packages when a release PR merges.
+#
+# Flow: `bun run release <bump>` opens a release/vX.Y.Z PR that bumps every
+# version site in lockstep. Merging that PR runs this workflow, which gates on
+# `bun run ci`, publishes the packages in topological order (idempotent via
+# bun's --tolerate-republish), then tags the version.
+#
+# Publish and tag live in one job on purpose: a tag pushed with the built-in
+# GITHUB_TOKEN would not trigger a second workflow, so keeping both steps here
+# avoids needing a personal access token. The only secret required is
+# NPM_TOKEN (an npm automation token with publish rights to the @batonlink
+# scope).
+name: Release
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+
+jobs:
+  release:
+    # Only for a merged release/* PR — not every closed PR.
+    if: >
+      github.event.pull_request.merged == true &&
+      startsWith(github.event.pull_request.head.ref, 'release/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # push the version tag and delete the release branch
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: bun install --frozen-lockfile
+
+      # bun publish reads .npmrc and expands ${NPM_TOKEN} at runtime, so write
+      # the literal placeholder (single quotes stop the shell expanding it) —
+      # the token itself never lands in a file. ~/.npmrc (user-level) keeps the
+      # working tree clean; a repo-level .npmrc would trip release:publish's
+      # clean-tree gate.
+      - name: Configure npm auth
+        run: echo '//registry.npmjs.org/:_authToken=${NPM_TOKEN}' > ~/.npmrc
+
+      # Lockstep gate + `bun run ci` + topological `bun publish`. Re-running the
+      # workflow is safe: bun's --tolerate-republish exits 0 on an existing
+      # version, so already-published packages are no-ops.
+      - name: Publish packages
+        run: bun run release:publish
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      # Tag only after a successful publish, so the tag marks what shipped.
+      - name: Tag the release
+        run: |
+          VERSION=$(node -p "require('./packages/core/package.json').version")
+          TAG="v$VERSION"
+          if git rev-parse "$TAG" >/dev/null 2>&1; then
+            echo "Tag $TAG already exists; skipping."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git tag -a "$TAG" -m "Release $TAG"
+            git push origin "$TAG"
+          fi
+
+      - name: Delete the merged release branch
+        run: git push origin --delete "${{ github.event.pull_request.head.ref }}" || true

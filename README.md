@@ -120,6 +120,31 @@ bun run test         # run the test suites
 bun run ci           # full gate: build + lint + generated-skill check + test + smoke
 ```
 
+## Releasing
+
+Releases are **lockstep**: all seven packages plus the two plugin manifests
+share one version and ship together. Internal dependencies stay pinned as
+`workspace:*`; `bun publish` rewrites them to the concrete version at pack time,
+so a bump never has to touch a dependency range.
+
+One command opens a release PR (requires the [`gh`](https://cli.github.com)
+CLI):
+
+```bash
+bun run release patch   # or minor / major / an explicit X.Y.Z
+```
+
+It bumps every version site on a `release/vX.Y.Z` branch and opens a PR.
+Merging that PR runs [`.github/workflows/release.yml`](./.github/workflows/release.yml),
+which publishes the packages in topological order and tags the version. The
+only repository secret required is `NPM_TOKEN` (an npm automation token with
+publish access to the `@batonlink` scope).
+
+```bash
+bun run release:dry     # preview the publish locally, uploads nothing
+bun run release:check   # verify the lockstep invariant (also part of `bun run ci`)
+```
+
 ## License
 
 [MIT](./LICENSE)

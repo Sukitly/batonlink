@@ -15,9 +15,15 @@
     "lint": "bun run --filter '@batonlink/*' lint",
     "format": "bun run --filter '@batonlink/*' format",
     "test": "bun run --filter '@batonlink/*' test",
+    "test:scripts": "vitest run --config vitest.scripts.config.ts",
     "test:cov": "bun run --filter '@batonlink/*' test:cov",
     "smoke": "node scripts/smoke-pack.mjs",
     "gen-skill": "bun scripts/gen-skill.ts",
-    "ci": "bun run build && bun run lint && bun scripts/gen-skill.ts --check && bun run test && bun run smoke"
+    "release": "bun scripts/release.ts start",
+    "release:version": "bun scripts/release.ts version",
+    "release:publish": "bun scripts/release.ts publish",
+    "release:dry": "bun scripts/release.ts publish --dry-run",
+    "release:check": "bun scripts/release.ts check",
+    "ci": "bun run build && bun run lint && bun scripts/gen-skill.ts --check && bun run test && bun run test:scripts && bun run release:check && bun run smoke"
   }
 }
