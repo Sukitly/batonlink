@@ -1,6 +1,7 @@
 import {
   type FetchLike,
   listMessagesToolSpec,
+  parseReferences,
   publishBatonToolSpec,
   type SessionSnapshot,
   type SleepFn,
@@ -244,6 +245,26 @@ export function createBatonlinkPlugin(overrides?: PluginOverrides): Plugin {
               )
               .optional()
               .describe(PUBLISH_SPEC.paramDescriptions.ranges),
+            references: tool.schema
+              .array(
+                tool.schema.object({
+                  url: tool.schema
+                    .string()
+                    .describe(PUBLISH_SPEC.paramDescriptions.referenceUrl),
+                  title: tool.schema
+                    .string()
+                    .describe(PUBLISH_SPEC.paramDescriptions.referenceTitle)
+                    .optional(),
+                  description: tool.schema
+                    .string()
+                    .describe(
+                      PUBLISH_SPEC.paramDescriptions.referenceDescription,
+                    )
+                    .optional(),
+                }),
+              )
+              .optional()
+              .describe(PUBLISH_SPEC.paramDescriptions.references),
           },
           async execute(args, context) {
             // Local validation (session load + selection) before any pairing
@@ -256,6 +277,9 @@ export function createBatonlinkPlugin(overrides?: PluginOverrides): Plugin {
               throw new Error(noCreationTimeMessage());
             }
             const ranges = loaded.snapshot.resolveSelection(args.ranges);
+            // Validate links before any pairing side effect (like selection):
+            // a malformed reference never costs a browser round.
+            const references = parseReferences(args.references);
             const outcome = await publishWithLazyPairing({
               ...flowDeps(context),
               loginHint: LOGIN_HINT,
@@ -263,6 +287,7 @@ export function createBatonlinkPlugin(overrides?: PluginOverrides): Plugin {
               title: args.title,
               body: args.body,
               ranges,
+              references,
               harness: "opencode",
               sessionId: loaded.sessionId,
               sessionCreatedAt: loaded.sessionCreatedAt,

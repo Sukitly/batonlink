@@ -1,9 +1,10 @@
-import type {
-  ClientInfo,
-  FetchLike,
-  RangeSelection,
-  SessionSnapshot,
-  SleepFn,
+import {
+  type ClientInfo,
+  type FetchLike,
+  parseReferences,
+  type RangeSelection,
+  type SessionSnapshot,
+  type SleepFn,
 } from "@batonlink/core";
 import {
   defaultCredentialPath,
@@ -182,6 +183,9 @@ export function createBatonlinkMcpServer(
     const title = requireString(args, "title");
     const body = requireString(args, "body");
     const ranges = optionalRanges(args);
+    // Parse links before any pairing side effect: a malformed reference must
+    // never cost the user a browser round.
+    const references = parseReferences(args.references);
 
     // Every local validation happens before any pairing side effect: a bad
     // session or an empty selection must never cost the user a browser round.
@@ -201,6 +205,7 @@ export function createBatonlinkMcpServer(
         title,
         body,
         ranges: resolvedRanges,
+        references,
         harness: config.harness,
         sessionId,
         sessionCreatedAt,

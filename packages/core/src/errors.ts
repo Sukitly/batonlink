@@ -21,6 +21,20 @@ export class EmptyContentError extends Error {
 }
 
 /**
+ * A caller-supplied {@link PublishReference} is not attachable: its `url` is
+ * missing, unparseable, or not `https:`. Thrown at the adapter boundary
+ * (before any pairing side effect) so a bad link never costs a browser round;
+ * the URL itself is never echoed, since references may point at private
+ * resources.
+ */
+export class InvalidReferenceError extends Error {
+  constructor(message = "each reference needs an https url") {
+    super(message);
+    this.name = "InvalidReferenceError";
+  }
+}
+
+/**
  * Strip a URL's userinfo (`user:password@`) before it travels into an error
  * surface. The very reason credentials are rejected in a base URL is that
  * they are sensitive — and error messages reach the agent transcript, so the

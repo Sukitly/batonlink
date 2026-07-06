@@ -32,6 +32,21 @@ describe("buildPublishKickoff", () => {
     expect(PUBLISH_PLAYBOOK).not.toContain("intent (");
   });
 
+  it("forbids repeating the title as an H1 at the top of the body", () => {
+    expect(PUBLISH_PLAYBOOK).toMatch(/heading/i);
+    expect(PUBLISH_PLAYBOOK).toContain("H1");
+  });
+
+  it("covers first-publish browser approval and the headless env fallback", () => {
+    expect(PUBLISH_PLAYBOOK).toMatch(/approv/i);
+    expect(PUBLISH_PLAYBOOK).toContain("BATONLINK_API_KEY");
+  });
+
+  it("mentions optional references with absolute https links", () => {
+    expect(PUBLISH_PLAYBOOK).toContain("references:");
+    expect(PUBLISH_PLAYBOOK.toLowerCase()).toContain("https");
+  });
+
   it("instructs object range arguments for publish_baton", () => {
     expect(PUBLISH_PLAYBOOK).toContain("{ start, end }");
     expect(PUBLISH_PLAYBOOK).toContain("ranges: [{ start, end }]");
