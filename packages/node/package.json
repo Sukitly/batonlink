@@ -1,6 +1,6 @@
 {
   "name": "@batonlink/node",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Node runtime glue for Batonlink clients: XDG credential store, browser opener, device-flow login orchestration",
   "repository": {
     "type": "git",

@@ -1,6 +1,6 @@
 {
   "name": "@batonlink/core",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Harness-agnostic Batonlink publish SDK: wire contract types, range selection, MVP filtering, chain rebuilding, POST /v1/batons",
   "repository": {
     "type": "git",
