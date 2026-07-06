@@ -72,6 +72,10 @@ export interface PublishBatonToolSpec {
     ranges: string;
     rangeStart: string;
     rangeEnd: string;
+    references: string;
+    referenceUrl: string;
+    referenceTitle: string;
+    referenceDescription: string;
   };
 }
 
@@ -115,10 +119,16 @@ export function publishBatonToolSpec(
     paramDescriptions: {
       title:
         "Short preview title for the baton (max 200 chars). A label only — lists, share cards, page heading; put the full purpose and instructions in body.",
-      body: "The brief as markdown: the full purpose, key context, decisions, and recommended next steps for the receiving agent.",
+      body: "The brief as markdown: the full purpose, key context, decisions, and recommended next steps for the receiving agent. Do not open it with an H1 that repeats title — the baton page already renders title as the heading; start with the substance.",
       ranges: `1-based inclusive range objects from ${listMessages}, e.g. [{ start: 1, end: 5 }]. Omit (or pass []) to publish everything up to publishableEnd (the boundary before the current publish's machinery; same-turn work is kept, a bare request line is not), minus publish machinery (rows marked publishNoise in ${listMessages}).`,
       rangeStart: `1-based inclusive start index from ${listMessages}.`,
       rangeEnd: `1-based inclusive end index from ${listMessages}.`,
+      references:
+        "Optional external HTTPS links to attach as provenance (e.g. a PR, issue, doc, or dashboard), each an object { url, title?, description? }. The service stores them verbatim and never fetches or hosts them. Omit when there is nothing to link.",
+      referenceUrl:
+        "The reference's absolute HTTPS URL (required; must start with https://).",
+      referenceTitle: "Optional short label for the link.",
+      referenceDescription: "Optional one-line note on what the link is.",
     },
   };
 }

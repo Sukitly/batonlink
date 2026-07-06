@@ -2,6 +2,7 @@ import {
   buildPublishKickoff,
   type FetchLike,
   listMessagesToolSpec,
+  parseReferences,
   publishBatonToolSpec,
   type SleepFn,
   sessionSnapshot,
@@ -66,12 +67,31 @@ const rangeParam = Type.Object({
   end: Type.Integer({ description: PUBLISH_SPEC.paramDescriptions.rangeEnd }),
 });
 
+const referenceParam = Type.Object({
+  url: Type.String({
+    description: PUBLISH_SPEC.paramDescriptions.referenceUrl,
+  }),
+  title: Type.Optional(
+    Type.String({ description: PUBLISH_SPEC.paramDescriptions.referenceTitle }),
+  ),
+  description: Type.Optional(
+    Type.String({
+      description: PUBLISH_SPEC.paramDescriptions.referenceDescription,
+    }),
+  ),
+});
+
 const publishParams = Type.Object({
   title: Type.String({ description: PUBLISH_SPEC.paramDescriptions.title }),
   body: Type.String({ description: PUBLISH_SPEC.paramDescriptions.body }),
   ranges: Type.Optional(
     Type.Array(rangeParam, {
       description: PUBLISH_SPEC.paramDescriptions.ranges,
+    }),
+  ),
+  references: Type.Optional(
+    Type.Array(referenceParam, {
+      description: PUBLISH_SPEC.paramDescriptions.references,
     }),
   ),
 });
@@ -171,6 +191,9 @@ export default function (
         { anchor: true, names: TOOL_NAME_BINDINGS },
       );
       const ranges = snapshot.resolveSelection(params.ranges);
+      // Validate links before any pairing side effect (like range selection):
+      // a malformed reference never costs a browser round.
+      const references = parseReferences(params.references);
 
       const outcome = await publishWithLazyPairing({
         ...deviceDeps(signal, ctx),
@@ -179,6 +202,7 @@ export default function (
         title: params.title,
         body: params.body,
         ranges,
+        references,
         harness: "pi",
         // Real session identity, so repeated publishes of one session
         // correlate server-side.

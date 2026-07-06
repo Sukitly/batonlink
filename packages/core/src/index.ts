@@ -24,6 +24,7 @@ export {
   DeviceLoginExpiredError,
   EmptyContentError,
   InvalidBaseUrlError,
+  InvalidReferenceError,
   MalformedResponseError,
   MissingApiKeyError,
   PublishHttpError,
@@ -48,6 +49,7 @@ export {
   publishBaton,
 } from "./publish.js";
 export { type Range, resolveIndices } from "./ranges.js";
+export { parseReferences } from "./references.js";
 export {
   type BranchEvent,
   computePublishableEnd,

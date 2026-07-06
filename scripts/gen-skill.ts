@@ -26,8 +26,6 @@ interface HarnessSkillConfig {
   pluginDir: string;
   sentinel: string;
   serverKey: string;
-  /** How a user without a browser escapes (headless / SSH). */
-  headlessHint: string;
   /** Extra publish-skill lines after the playbook (harness-specific). */
   publishExtra?: string;
 }
@@ -37,17 +35,11 @@ const HARNESSES: HarnessSkillConfig[] = [
     pluginDir: "codex",
     sentinel: CODEX_SENTINEL,
     serverKey: CODEX_SERVER_KEY,
-    headlessHint:
-      "If no browser can open (headless / SSH), tell the user to set the\n" +
-      "BATONLINK_API_KEY environment variable instead.",
   },
   {
     pluginDir: "claude-code",
     sentinel: CLAUDE_CODE_SENTINEL,
     serverKey: CLAUDE_CODE_SERVER_KEY,
-    headlessHint:
-      "If no browser can open (headless / SSH), tell the user to set the\n" +
-      "BATONLINK_API_KEY environment variable instead.",
     publishExtra:
       'Requested scope: "$ARGUMENTS" (empty means the whole session).\n',
   },
@@ -78,9 +70,7 @@ ${serverAttribution(config.serverKey)}
 ${playbook}
 
 ${config.publishExtra ?? ""}If the user named a scope (e.g. "only the schema discussion"), honor it when
-choosing ranges. First use pairs automatically: publish_baton opens a browser
-approval page when no Batonlink API key is saved — tell the user to approve
-there. ${config.headlessHint}
+choosing ranges.
 `;
 }
 

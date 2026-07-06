@@ -18,13 +18,12 @@ A baton has two layers:
 Steps:
 1. Call list_messages with no arguments to see the recent window. It ends before the current publish's tool calls (publishableEnd), so any work done in the same turn as the request stays in view. Indices are absolute and may skip numbers where tool messages are hidden. Rows marked publishNoise: true are publish machinery from earlier rounds (batonlink tool chatter, baton-URL replies); a natural-language publish request itself is not marked. If the discussion you need is older than the window, page earlier by passing beforeIndex = the window's from.
 2. Choose ranges as 1-based inclusive { start, end } objects using the absolute index values you saw. A range is a span and includes every message between start and end, even hidden ones. Exclude the current publish's tool chatter and baton-URL reply. Omitting ranges publishes everything up to publishableEnd and automatically excludes publishNoise rows; select those rows explicitly only if the user wants them included.
-3. Write a short title (label only — everything the receiver must know goes in the body) and the markdown body, in the conversation's language.
-4. Call publish_baton with { title, body, ranges: [{ start, end }] }.
+3. Write a short title (label only — everything the receiver must know goes in the body) and the markdown body, in the conversation's language. The baton page renders the title as its heading, so do not open the body by repeating that title as an H1 — start the body straight from the substance (situation, key context, decisions, next steps).
+4. Call publish_baton with { title, body, ranges: [{ start, end }] } — or omit ranges to publish everything up to publishableEnd (the common case). Optionally attach external links (a PR, issue, or doc) via references: [{ url, title?, description? }] with absolute https URLs.
 5. Show the returned URL to the user.
+
+First publish needs approval: if no Batonlink API key is saved, publish_baton opens a browser approval page — tell the user to approve there. If no browser can open (headless / SSH), tell the user to set the BATONLINK_API_KEY environment variable instead.
 
 Requested scope: "$ARGUMENTS" (empty means the whole session).
 If the user named a scope (e.g. "only the schema discussion"), honor it when
-choosing ranges. First use pairs automatically: publish_baton opens a browser
-approval page when no Batonlink API key is saved — tell the user to approve
-there. If no browser can open (headless / SSH), tell the user to set the
-BATONLINK_API_KEY environment variable instead.
+choosing ranges.

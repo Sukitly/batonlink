@@ -32,6 +32,18 @@ describe("tool specs", () => {
     expect(spec.paramDescriptions.beforeIndex).toContain("Exclusive");
   });
 
+  it("tells the body not to repeat the title as an H1", () => {
+    const publish = publishBatonToolSpec();
+    expect(publish.paramDescriptions.body).toContain("H1");
+    expect(publish.paramDescriptions.body.toLowerCase()).toContain("heading");
+  });
+
+  it("exposes references with https-only url guidance", () => {
+    const publish = publishBatonToolSpec();
+    expect(publish.paramDescriptions.references).toContain("HTTPS");
+    expect(publish.paramDescriptions.referenceUrl).toContain("https://");
+  });
+
   it("interpolates effective names into cross-references", () => {
     const names = {
       listMessages: "mcp__batonlink__list_messages",

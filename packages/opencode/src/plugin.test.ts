@@ -211,6 +211,43 @@ describe("createBatonlinkPlugin — publish_baton", () => {
     expect(sessions[0].id).toBe("s1");
   });
 
+  it("attaches https references to the wire payload and rejects a bad url", async () => {
+    const capture: { payload?: Record<string, unknown> } = {};
+    const client = fakeClient(
+      { s1: { id: "s1", time: { created: 1783000000000 } } },
+      { s1: CONVERSATION },
+    );
+    const hooks = await build(
+      { env: { BATONLINK_API_KEY: "env-key" }, fetch: publishFetch(capture) },
+      client,
+    );
+    await hooks.tool?.publish_baton.execute(
+      {
+        title: "t",
+        body: "b",
+        references: [
+          { url: "https://example.com/pr/1", title: "PR 1" },
+          { url: "https://example.com/issue/2" },
+        ],
+      },
+      fakeContext("s1") as AnyCtx,
+    );
+    expect(capture.payload?.references).toEqual([
+      { url: "https://example.com/pr/1", title: "PR 1" },
+      { url: "https://example.com/issue/2" },
+    ]);
+
+    // A non-https url is rejected at the tool boundary, before any request.
+    capture.payload = undefined;
+    await expect(
+      hooks.tool?.publish_baton.execute(
+        { title: "t", body: "b", references: [{ url: "http://insecure" }] },
+        fakeContext("s1") as AnyCtx,
+      ),
+    ).rejects.toThrow(/https/i);
+    expect(capture.payload).toBeUndefined();
+  });
+
   it("publishes the root session when a subagent's child session calls it", async () => {
     const capture: { payload?: Record<string, unknown> } = {};
     const client = fakeClient(

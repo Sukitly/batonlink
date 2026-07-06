@@ -94,6 +94,28 @@ export const PUBLISH_BATON_TOOL: McpToolDefinition = {
           },
         },
       },
+      references: {
+        type: "array",
+        description: PUBLISH_SPEC.paramDescriptions.references,
+        items: {
+          type: "object",
+          required: ["url"],
+          properties: {
+            url: {
+              type: "string",
+              description: PUBLISH_SPEC.paramDescriptions.referenceUrl,
+            },
+            title: {
+              type: "string",
+              description: PUBLISH_SPEC.paramDescriptions.referenceTitle,
+            },
+            description: {
+              type: "string",
+              description: PUBLISH_SPEC.paramDescriptions.referenceDescription,
+            },
+          },
+        },
+      },
     },
   },
 };

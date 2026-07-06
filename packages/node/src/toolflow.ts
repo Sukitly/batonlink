@@ -3,6 +3,7 @@ import {
   type FetchLike,
   type Message,
   PublishHttpError,
+  type PublishReference,
   publishBaton,
   type Range,
   resolveBaseUrl,
@@ -138,6 +139,8 @@ export interface PublishFlowOptions extends DeviceFlowOptions {
   title: string;
   body: string;
   ranges: ReadonlyArray<Range>;
+  /** External HTTPS URL pointers to attach (parsed at the tool boundary). */
+  references?: PublishReference[];
   harness: string;
   sessionId: string;
   sessionCreatedAt: string;
@@ -171,6 +174,7 @@ export async function publishWithLazyPairing(
       title: opts.title,
       body: opts.body,
       ranges: opts.ranges,
+      references: opts.references,
       harness: opts.harness,
       sessionId: opts.sessionId,
       sessionCreatedAt: opts.sessionCreatedAt,
