@@ -1,0 +1,45 @@
+{
+  "name": "@batonlink/opencode",
+  "version": "0.1.0",
+  "description": "Batonlink publisher for opencode: in-process plugin (list_messages / publish_baton / batonlink_login / batonlink_logout) reading sessions via the opencode SDK",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Sukitly/batonlink.git",
+    "directory": "packages/opencode"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc",
+    "lint": "tsc --noEmit && bun format",
+    "format": "biome check --error-on-warnings --write .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:cov": "vitest run --coverage"
+  },
+  "dependencies": {
+    "@batonlink/core": "workspace:*",
+    "@batonlink/node": "workspace:*",
+    "@opencode-ai/plugin": "^1.17.13"
+  },
+  "devDependencies": {
+    "@opencode-ai/sdk": "^1.17.13",
+    "@types/node": "^26.1.0",
+    "@vitest/coverage-v8": "^4.1.9"
+  }
+}

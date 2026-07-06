@@ -1,0 +1,22 @@
+{
+  "description": "Delivers the calling session's identity (session_id + transcript_path) to the bundled batonlink MCP server before each of its tool calls. Required for correct session location; without it the tools fail loudly instead of guessing.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "mcp__plugin_batonlink_batonlink__.*",
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "plugin:batonlink:batonlink",
+            "tool": "session_pointer",
+            "input": {
+              "session_id": "${session_id}",
+              "transcript_path": "${transcript_path}",
+              "tool_use_id": "${tool_use_id}"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

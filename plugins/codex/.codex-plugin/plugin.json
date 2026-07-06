@@ -1,0 +1,19 @@
+{
+  "name": "batonlink",
+  "version": "0.1.0",
+  "description": "Publish your codex session as a shareable Batonlink baton URL another agent can pick up.",
+  "homepage": "https://batonlink.com",
+  "repository": "https://github.com/Sukitly/batonlink",
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Batonlink",
+    "shortDescription": "Publish sessions as shareable baton URLs",
+    "longDescription": "Batonlink distills the current session into a baton — a two-layer handoff (your brief + the verbatim transcript) published at a URL any collaborator's agent can fetch. Adds list_messages / publish_baton / login / logout tools and the publish skill; first publish pairs automatically in the browser.",
+    "category": "Productivity",
+    "defaultPrompt": [
+      "Publish this session as a Batonlink baton",
+      "Log in to Batonlink"
+    ]
+  }
+}

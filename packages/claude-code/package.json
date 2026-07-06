@@ -1,0 +1,48 @@
+{
+  "name": "@batonlink/claude-code",
+  "version": "0.1.0",
+  "description": "Batonlink publisher for Claude Code: MCP stdio server (list_messages / publish_baton / login / logout) reading claude code transcripts, session identity via the plugin-bundled hook rendezvous",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Sukitly/batonlink.git",
+    "directory": "packages/claude-code"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "dist"
+  ],
+  "bin": {
+    "batonlink-claude-code": "dist/main.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc && chmod +x dist/main.js",
+    "lint": "tsc --noEmit && bun format",
+    "format": "biome check --error-on-warnings --write .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:cov": "vitest run --coverage"
+  },
+  "dependencies": {
+    "@batonlink/core": "workspace:*",
+    "@batonlink/mcp": "workspace:*",
+    "@batonlink/node": "workspace:*",
+    "@modelcontextprotocol/sdk": "^1.29.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.1.0",
+    "@vitest/coverage-v8": "^4.1.9"
+  }
+}

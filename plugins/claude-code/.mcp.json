@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "batonlink": {
+      "command": "npx",
+      "args": ["-y", "@batonlink/claude-code"],
+      "env": {
+        "BATONLINK_API_KEY": "${BATONLINK_API_KEY:-}",
+        "BATONLINK_BASE_URL": "${BATONLINK_BASE_URL:-}",
+        "XDG_CONFIG_HOME": "${XDG_CONFIG_HOME:-}"
+      }
+    }
+  }
+}

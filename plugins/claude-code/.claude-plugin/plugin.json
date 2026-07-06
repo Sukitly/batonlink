@@ -1,0 +1,11 @@
+{
+  "name": "batonlink",
+  "version": "0.1.0",
+  "description": "Publish your claude code session as a shareable Batonlink baton URL another agent can pick up.",
+  "author": {
+    "name": "Batonlink"
+  },
+  "homepage": "https://batonlink.com",
+  "repository": "https://github.com/Sukitly/batonlink",
+  "keywords": ["handoff", "publish", "collaboration", "baton"]
+}

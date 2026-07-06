@@ -1,0 +1,14 @@
+{
+  "name": "batonlink",
+  "owner": {
+    "name": "Batonlink"
+  },
+  "plugins": [
+    {
+      "name": "batonlink",
+      "source": "./plugins/claude-code",
+      "description": "Publish your claude code session as a shareable Batonlink baton URL another agent can pick up.",
+      "category": "productivity"
+    }
+  ]
+}

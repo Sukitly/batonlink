@@ -1,0 +1,41 @@
+# CI gate: build + lint + test + published-artifact smoke, across the Node
+# versions and platforms users run the extension on.
+#
+# Matrix rationale (2026-07):
+# - Node 22 (maintenance LTS) + 24 (active LTS) are the only supported release
+#   lines; both packages declare floors inside that window (core >=22,
+#   extension >=22.19.0 — inherited from its host pi -> undici@8; the
+#   extension runs inside pi's process).
+# - Windows is not in the matrix because pi support there is unverified — do
+#   not claim what we do not test.
+# - Bun version comes from package.json `packageManager` so CI matches local
+#   behavior.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  ci:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        node: [22, 24]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ matrix.node }}
+      - run: bun install --frozen-lockfile
+      # build + lint + test + smoke. Build must run first: the extension's
+      # typecheck resolves @batonlink/core types via exports.types -> dist,
+      # which does not exist on a fresh checkout. Smoke packs the tarballs and
+      # installs them with npm + registry peers, mirroring a real user install.
+      - run: bun run ci

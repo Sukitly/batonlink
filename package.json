@@ -1,0 +1,23 @@
+{
+  "name": "batonlink",
+  "private": true,
+  "packageManager": "bun@1.3.14",
+  "workspaces": [
+    "packages/*"
+  ],
+  "devDependencies": {
+    "@biomejs/biome": "2.5.2",
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.9"
+  },
+  "scripts": {
+    "build": "bun run --filter '@batonlink/*' build",
+    "lint": "bun run --filter '@batonlink/*' lint",
+    "format": "bun run --filter '@batonlink/*' format",
+    "test": "bun run --filter '@batonlink/*' test",
+    "test:cov": "bun run --filter '@batonlink/*' test:cov",
+    "smoke": "node scripts/smoke-pack.mjs",
+    "gen-skill": "bun scripts/gen-skill.ts",
+    "ci": "bun run build && bun run lint && bun scripts/gen-skill.ts --check && bun run test && bun run smoke"
+  }
+}
