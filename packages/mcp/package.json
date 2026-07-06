@@ -1,6 +1,6 @@
 {
   "name": "@batonlink/mcp",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Harness-agnostic Batonlink MCP server skeleton: the four-tool surface (list_messages / publish_baton / login / logout) with lazy pairing, shared by the codex and claude code adapters",
   "repository": {
     "type": "git",

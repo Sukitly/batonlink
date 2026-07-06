@@ -1,6 +1,6 @@
 {
   "name": "batonlink",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Publish your codex session as a shareable Batonlink baton URL another agent can pick up.",
   "homepage": "https://batonlink.com",
   "repository": "https://github.com/Sukitly/batonlink",

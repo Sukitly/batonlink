@@ -1,6 +1,6 @@
 {
   "name": "@batonlink/pi",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Batonlink publisher extension for the pi coding agent: list_messages / publish_baton tools and /batonlink commands",
   "keywords": [
     "pi-package"

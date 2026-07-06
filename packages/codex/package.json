@@ -1,6 +1,6 @@
 {
   "name": "@batonlink/codex",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Batonlink publisher for OpenAI Codex: MCP stdio server (list_messages / publish_baton / login / logout) reading codex rollout sessions",
   "repository": {
     "type": "git",

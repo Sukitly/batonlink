@@ -1,6 +1,6 @@
 {
   "name": "@batonlink/opencode",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Batonlink publisher for opencode: in-process plugin (list_messages / publish_baton / batonlink_login / batonlink_logout) reading sessions via the opencode SDK",
   "repository": {
     "type": "git",
