@@ -12,7 +12,7 @@
     },
     "packages/claude-code": {
       "name": "@batonlink/claude-code",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "bin": {
         "batonlink-claude-code": "dist/main.js",
       },
@@ -29,7 +29,7 @@
     },
     "packages/codex": {
       "name": "@batonlink/codex",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "bin": {
         "batonlink-codex": "dist/main.js",
       },
@@ -46,7 +46,7 @@
     },
     "packages/core": {
       "name": "@batonlink/core",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "devDependencies": {
         "@types/node": "^26.1.0",
         "@vitest/coverage-v8": "^4.1.9",
@@ -54,7 +54,7 @@
     },
     "packages/mcp": {
       "name": "@batonlink/mcp",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "dependencies": {
         "@batonlink/core": "workspace:*",
         "@batonlink/node": "workspace:*",
@@ -67,7 +67,7 @@
     },
     "packages/node": {
       "name": "@batonlink/node",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "dependencies": {
         "@batonlink/core": "workspace:*",
       },
@@ -78,7 +78,7 @@
     },
     "packages/opencode": {
       "name": "@batonlink/opencode",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "dependencies": {
         "@batonlink/core": "workspace:*",
         "@batonlink/node": "workspace:*",
@@ -92,7 +92,7 @@
     },
     "packages/pi": {
       "name": "@batonlink/pi",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "dependencies": {
         "@batonlink/core": "workspace:*",
         "@batonlink/node": "workspace:*",
