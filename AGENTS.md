@@ -42,11 +42,25 @@ Requires [Bun](https://bun.sh) (version pinned in `package.json`'s
 | Coverage | `bun run test:cov` |
 | Regenerate plugin skills | `bun run gen-skill` (verify: `bun scripts/gen-skill.ts --check`) |
 | Publish-artifact smoke (network) | `bun run smoke` |
-| Full gate | `bun run ci` (build + lint + gen-skill check + test + smoke) |
+| Open a release PR | `bun run release <patch\|minor\|major\|X.Y.Z>` (needs the `gh` CLI) |
+| Verify lockstep invariant | `bun run release:check` |
+| Full gate | `bun run ci` (build + lint + gen-skill check + test + test:scripts + release:check + smoke) |
 
 `bun run build` must run before `lint`/typecheck: downstream packages resolve
 `@batonlink/core` types via `exports.types` -> `dist`, which does not exist on a
 fresh checkout. Run `bun run ci` and fix every failure before finishing a task.
+
+Releases are **lockstep**: the seven package versions plus the two
+`plugins/*/.*-plugin/plugin.json` manifests move together, and internal
+dependencies stay pinned as `workspace:*` (rewritten to the concrete version by
+`bun publish`). Never hand-edit a single package version or convert a
+`workspace:*` range to a fixed one — bump with `bun run release <bump>`, which
+opens a PR whose merge triggers `.github/workflows/release.yml`. CI packs each
+package with bun (rewriting `workspace:*`) and publishes the tarballs with npm
+via OIDC trusted publishing (provenance included, no secrets). The first
+release is published manually (`bun run release:publish` from a clean `main`)
+to create the packages before their trusted publishers can be configured.
+`bun run release:check` guards the invariant and is part of `bun run ci`.
 
 ## Architecture & layering rules
 

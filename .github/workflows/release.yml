@@ -1,0 +1,76 @@
+# Release: publish all seven @batonlink/* packages when a release PR merges.
+#
+# Flow: `bun run release <bump>` opens a release/vX.Y.Z PR that bumps every
+# version site in lockstep. Merging that PR runs this workflow, which gates on
+# `bun run ci`, then for each package packs a tarball with bun (rewriting
+# workspace:* to the concrete version) and publishes it with npm.
+#
+# Auth is OIDC trusted publishing (id-token: write): npm detects the OIDC
+# environment and mints a short-lived, workflow-scoped credential, and adds a
+# provenance attestation automatically — no long-lived token, no secrets. Each
+# package must have a trusted publisher configured on npmjs.com pointing at
+# this workflow (owner/repo + release.yml).
+#
+# The first release is done manually from a workstation (bun run
+# release:publish), which creates the seven packages so their trusted
+# publishers can then be configured; every release after that runs here.
+#
+# Publish and tag live in one job so a tag pushed with the built-in
+# GITHUB_TOKEN doesn't need to trigger a second workflow.
+name: Release
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+
+jobs:
+  release:
+    # Only for a merged release/* PR — not every closed PR.
+    if: >
+      github.event.pull_request.merged == true &&
+      startsWith(github.event.pull_request.head.ref, 'release/')
+    runs-on: ubuntu-latest # OIDC requires a cloud-hosted runner
+    permissions:
+      contents: write # push the version tag and delete the release branch
+      id-token: write # mint the OIDC token for trusted publishing
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      # node 24 ships npm >= 11.5.1, which trusted publishing requires; no
+      # separate npm upgrade step is needed. registry-url writes the .npmrc
+      # that npm uses to resolve the registry for OIDC publishing.
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - run: bun install --frozen-lockfile
+
+      # Lockstep gate + `bun run ci` + per-package bun pack -> npm publish, in
+      # topological order. Auth is OIDC (id-token: write) — no token needed.
+      # Re-running the workflow is safe: an already-published version is
+      # detected (npm view) and skipped.
+      - name: Publish packages
+        run: bun run release:publish
+
+      # Tag only after a successful publish, so the tag marks what shipped.
+      - name: Tag the release
+        run: |
+          VERSION=$(node -p "require('./packages/core/package.json').version")
+          TAG="v$VERSION"
+          if git rev-parse "$TAG" >/dev/null 2>&1; then
+            echo "Tag $TAG already exists; skipping."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git tag -a "$TAG" -m "Release $TAG"
+            git push origin "$TAG"
+          fi
+
+      - name: Delete the merged release branch
+        run: git push origin --delete "${{ github.event.pull_request.head.ref }}" || true
