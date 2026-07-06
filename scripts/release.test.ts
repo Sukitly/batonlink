@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   checkLockstep,
   type DepSite,
+  lockfileWorkspaceVersions,
   nextVersion,
   replaceVersion,
+  syncLockfileVersions,
   type VersionSite,
 } from "./release.js";
 
@@ -76,6 +78,58 @@ describe("checkLockstep", () => {
       { path: "packages/mcp/package.json", dep: "@batonlink/core", spec: "0.1.0" },
     ];
     expect(checkLockstep(drifted, badDeps)).toHaveLength(2);
+  });
+
+  it("passes when the lockfile snapshots match the site version", () => {
+    expect(checkLockstep(okSites, okDeps, ["0.1.0", "0.1.0"])).toEqual([]);
+  });
+
+  it("flags a stale lockfile snapshot (the bun pm pack rewrite trap)", () => {
+    const problems = checkLockstep(okSites, okDeps, ["0.1.0", "0.0.9"]);
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toMatch(/bun\.lock records workspace version "0\.0\.9"/);
+  });
+
+  it("dedupes repeated stale snapshots into one problem", () => {
+    const problems = checkLockstep(okSites, okDeps, ["0.0.9", "0.0.9"]);
+    expect(problems).toHaveLength(1);
+  });
+});
+
+const LOCK = [
+  "{",
+  '  "workspaces": {',
+  '    "packages/core": { "name": "@batonlink/core", "version": "0.1.0" },',
+  '    "packages/node": { "name": "@batonlink/node", "version": "0.1.0" }',
+  "  }",
+  "}",
+].join("\n");
+
+describe("lockfileWorkspaceVersions", () => {
+  it("extracts every workspace version snapshot", () => {
+    expect(lockfileWorkspaceVersions(LOCK)).toEqual(["0.1.0", "0.1.0"]);
+  });
+});
+
+describe("syncLockfileVersions", () => {
+  it("rewrites every snapshot and leaves names untouched", () => {
+    const out = syncLockfileVersions(LOCK, "0.1.0", "0.2.0", 2);
+    expect(lockfileWorkspaceVersions(out)).toEqual(["0.2.0", "0.2.0"]);
+    expect(out).toContain('"name": "@batonlink/core"');
+    expect(out).not.toContain('"0.1.0"');
+  });
+
+  it("refuses when the field count does not match (lockfile shape changed)", () => {
+    expect(() => syncLockfileVersions(LOCK, "0.1.0", "0.2.0", 3)).toThrow(
+      /expected 3/,
+    );
+  });
+
+  it("refuses when a snapshot is not at the current version", () => {
+    const drifted = LOCK.replace('"version": "0.1.0" }', '"version": "9.9.9" }');
+    expect(() => syncLockfileVersions(drifted, "0.1.0", "0.2.0", 2)).toThrow(
+      /not all "0\.1\.0": found 9\.9\.9/,
+    );
   });
 });
 
