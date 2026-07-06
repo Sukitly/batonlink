@@ -7,12 +7,14 @@
  * dependencies stay pinned as "workspace:*"; `bun pm pack` rewrites them to the
  * concrete current version, so bumping never has to touch a
  * dependency range — the whole job is moving nine version fields in lockstep
- * and guarding the invariant that keeps that safe.
+ * (plus bun.lock's workspace snapshots, which `bun pm pack` reads to rewrite
+ * `workspace:*`) and guarding the invariant that keeps that safe.
  *
  * Subcommands:
  *   start <patch|minor|major|X.Y.Z>     Bump on a release/* branch, open a PR
  *                                       (the one command a developer runs).
- *   version <patch|minor|major|X.Y.Z>   Bump all nine version sites in place.
+ *   version <patch|minor|major|X.Y.Z>   Bump all nine version sites (and
+ *                                       bun.lock's snapshots) in place.
  *   publish [--dry-run] [--otp=CODE]    Gate, then for each package pack
  *           [--skip-ci]                 (rewriting workspace:*) and npm-publish
  *                                       the tarball in topological order. In
@@ -107,12 +109,16 @@ export function nextVersion(current: string, bump: string): string {
 
 /**
  * Return the list of lockstep violations (empty means healthy): every version
- * site must share one version, and every internal dependency must be pinned as
- * "workspace:*" so bun rewrites it to that shared version at publish time.
+ * site must share one version, every internal dependency must be pinned as
+ * "workspace:*" so bun rewrites it to that shared version at publish time, and
+ * every bun.lock workspace snapshot (`lockVersions`) must match that version —
+ * `bun pm pack` reads the snapshot to rewrite `workspace:*`, so a stale one
+ * silently pins a bumped package to the previous (registry-resolved) version.
  */
 export function checkLockstep(
   versions: VersionSite[],
   deps: DepSite[],
+  lockVersions: string[] = [],
 ): string[] {
   const problems: string[] = [];
   const distinct = [...new Set(versions.map((v) => v.version))];
@@ -122,6 +128,18 @@ export function checkLockstep(
         .map((v) => `${v.path}=${v.version}`)
         .join(", ")}`,
     );
+  }
+  // Only meaningful when the sites agree; a site mismatch is the headline.
+  const expected = distinct.length === 1 ? distinct[0] : undefined;
+  if (expected !== undefined) {
+    for (const stale of [
+      ...new Set(lockVersions.filter((v) => v !== expected)),
+    ]) {
+      problems.push(
+        `bun.lock records workspace version "${stale}", not ${expected} ` +
+          "(stale snapshot — bun pm pack would rewrite workspace:* to it)",
+      );
+    }
   }
   for (const d of deps) {
     if (d.spec !== "workspace:*") {
@@ -157,6 +175,46 @@ export function replaceVersion(
   return { text: text.replace(re, `"version": "${next}"`), previous };
 }
 
+/** Every workspace "version" snapshot recorded in bun's text lockfile. */
+export function lockfileWorkspaceVersions(lockText: string): string[] {
+  return [...lockText.matchAll(/"version":\s*"([^"]*)"/g)].map((m) => m[1]);
+}
+
+/**
+ * Rewrite the workspace "version" snapshots in bun's text lockfile from
+ * `current` to `next`. bun records each workspace package's version here and
+ * `bun pm pack` rewrites its "workspace:*" dependencies using THIS value — so a
+ * snapshot left at the previous version makes a freshly bumped package depend
+ * on the old version (which npm then resolves from the registry, not the
+ * sibling tarball). Only the workspace packages carry a "version" field and
+ * lockstep keeps them identical, so exactly `expectedCount` fields must all
+ * read `current`; any other shape means the lockfile format changed and we
+ * refuse to guess rather than corrupt it.
+ */
+export function syncLockfileVersions(
+  lockText: string,
+  current: string,
+  next: string,
+  expectedCount: number,
+): string {
+  const found = lockfileWorkspaceVersions(lockText);
+  if (found.length !== expectedCount) {
+    throw new ReleaseError(
+      `bun.lock has ${found.length} "version" fields; expected ${expectedCount}`,
+    );
+  }
+  const stale = [...new Set(found.filter((v) => v !== current))];
+  if (stale.length > 0) {
+    throw new ReleaseError(
+      `bun.lock version snapshots are not all "${current}": found ${stale.join(", ")}`,
+    );
+  }
+  return lockText.replace(
+    /("version":\s*")[^"]*(")/g,
+    (_m, lead, tail) => `${lead}${next}${tail}`,
+  );
+}
+
 // --- IO helpers (kept out of the pure functions above) ---------------------
 
 const run = (cmd: string, args: string[], cwd: string): void => {
@@ -168,6 +226,21 @@ const capture = (cmd: string, args: string[]): string =>
 
 const packageJsonPath = (name: string): string =>
   join(ROOT, "packages", name, "package.json");
+
+const lockfilePath = join(ROOT, "bun.lock");
+
+/** Bump bun.lock's workspace "version" snapshots in lockstep with the sites. */
+function syncLockfile(current: string, next: string): void {
+  writeFileSync(
+    lockfilePath,
+    syncLockfileVersions(
+      readFileSync(lockfilePath, "utf8"),
+      current,
+      next,
+      PACKAGES.length,
+    ),
+  );
+}
 
 function readJson(abs: string): Record<string, unknown> {
   return JSON.parse(readFileSync(abs, "utf8")) as Record<string, unknown>;
@@ -210,7 +283,10 @@ function readDepSites(): DepSite[] {
 }
 
 function assertLockstep(sites: VersionSite[], deps: DepSite[]): void {
-  const problems = checkLockstep(sites, deps);
+  const lockVersions = lockfileWorkspaceVersions(
+    readFileSync(lockfilePath, "utf8"),
+  );
+  const problems = checkLockstep(sites, deps, lockVersions);
   if (problems.length > 0) {
     for (const p of problems) console.error(`✗ ${p}`);
     throw new ReleaseError("lockstep invariant violated (see above)");
@@ -327,6 +403,7 @@ function startCmd(args: string[]): void {
     const { text } = replaceVersion(readFileSync(site.abs, "utf8"), next);
     writeFileSync(site.abs, text);
   }
+  syncLockfile(current, next);
   run("git", ["commit", "-am", `chore: release ${tag}`], ROOT);
   run("git", ["push", "-u", "origin", releaseBranch], ROOT);
   const body =
@@ -373,11 +450,13 @@ function versionCmd(args: string[]): void {
     const { text } = replaceVersion(readFileSync(site.abs, "utf8"), next);
     writeFileSync(site.abs, text);
   }
+  syncLockfile(current, next);
   console.log(`Bumped ${current} → ${next} across ${sites.length} sites:`);
   for (const site of sites) console.log(`  ${site.path}`);
   console.log(
     '\nInternal deps stay "workspace:*" (rewritten to this version at ' +
-      "publish time). Commit on a feature branch.",
+      "publish time; bun.lock's snapshots were synced so the rewrite pins the " +
+      "new version). Commit on a feature branch.",
   );
 }
 
